@@ -8,6 +8,7 @@ PORT = int(os.getenv("PORT", "1234"))
 ACTION_TIMEOUT = float(os.getenv("ACTION_TIMEOUT", "10"))   # 行动回合
 DEFUSE_TIMEOUT = float(os.getenv("DEFUSE_TIMEOUT", "10"))   # 拆除判定
 DEMAND_TIMEOUT = float(os.getenv("DEMAND_TIMEOUT", "10"))   # 索要赠牌
+LOBBY_OFFLINE_GRACE = float(os.getenv("LOBBY_OFFLINE_GRACE", "25"))  # 大厅掉线宽限时长（秒）
 
 MIN_PLAYERS = 2
 MAX_PLAYERS = 6

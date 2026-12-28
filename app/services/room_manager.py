@@ -2,7 +2,6 @@
 import asyncio
 import json
 import random
-import string
 import time
 from typing import Optional
 
@@ -10,12 +9,13 @@ from fastapi import WebSocket
 
 from app import config
 from app.models.game import Game, GameStatus, PendingType
+from app.models.player import Player
 from app.services.timer import TimeoutScheduler
 from app.ws import protocol as P
 
 
 def _room_code() -> str:
-    return "".join(random.choices(string.ascii_uppercase + string.digits, k=6))
+    return str(random.randint(100000, 999999))
 
 
 class RoomManager:
@@ -26,6 +26,7 @@ class RoomManager:
         self.player_by_session: dict[str, str] = {}
         self.ws_by_player: dict[str, WebSocket] = {}
         self.room_by_player: dict[str, str] = {}
+        self.offline_timers: dict[str, asyncio.Task] = {}
         self.timers = TimeoutScheduler()
 
     # ------------------------------------------------------------------ #
@@ -35,17 +36,106 @@ class RoomManager:
         self.sessions[session_id] = ws
 
     async def unregister(self, session_id: str) -> None:
-        self.sessions.pop(session_id, None)
+        ws = self.sessions.pop(session_id, None)
         pid = self.player_by_session.pop(session_id, None)
-        if not pid:
+        if not pid or ws is None:
             return
+        if self.ws_by_player.get(pid) is not ws:
+            return  # 该会话已被重连替换，忽略旧连接断开
+
         self.ws_by_player.pop(pid, None)
         room = self._room(pid)
-        if room:
-            player = room.get_player(pid)
-            if player:
-                player.is_connected = False  # 掉线但保留座位与手牌
+        if room is None:
+            return
+        player = room.get_player(pid)
+        if player is None:
+            return
+        player.is_connected = False
+
+        if room.status == GameStatus.PLAYING:
+            await self._broadcast_room_state(room)      # 对局中：永久保留，交给超时兜底
+            return
+        if room.status == GameStatus.FINISHED:
+            if not self._remove_player(room, pid):       # 结算阶段：立即清理
+                self.rooms.pop(room.id, None)
+                return
             await self._broadcast_room_state(room)
+            return
+        # 大厅：先标记离线，25 秒内未重连再清理
+        self.offline_timers[pid] = asyncio.create_task(self._schedule_lobby_cleanup(room, pid))
+        await self._broadcast_room_state(room)
+
+    def _remove_player(self, room: Game, pid: str) -> bool:
+        room.remove_player(pid)
+        self.room_by_player.pop(pid, None)
+        task = self.offline_timers.pop(pid, None)
+        if task:
+            task.cancel()
+        return bool(room.players)
+
+    async def _schedule_lobby_cleanup(self, room: Game, pid: str) -> None:
+        await asyncio.sleep(config.LOBBY_OFFLINE_GRACE)
+        self.offline_timers.pop(pid, None)
+        if room.id not in self.rooms or room.status != GameStatus.WAITING:
+            return
+        player = room.get_player(pid)
+        if player is None or player.is_connected:
+            return
+        if not self._remove_player(room, pid):
+            self.rooms.pop(room.id, None)
+            return
+        await self._broadcast_room_state(room)
+
+    async def reconnect(self, session_id: str, player_id: str, room_id: str) -> None:
+        room = self.rooms.get(room_id)
+        player = room.get_player(player_id) if room else None
+        if player is None:
+            await self.send_session_error(session_id, "重连失败，请重新加入房间")
+            return
+
+        task = self.offline_timers.pop(player_id, None)
+        if task:
+            task.cancel()
+
+        self.player_by_session[session_id] = player_id
+        self.ws_by_player[player_id] = self.sessions[session_id]
+        self.room_by_player[player_id] = room_id
+        player.is_connected = True
+
+        await self._send(player_id, {
+            "type": P.S_JOINED,
+            "data": {"player_id": player_id, "room_id": room_id},
+        })
+        await self._broadcast_room_state(room)
+
+        if room.status == GameStatus.PLAYING and not player.is_out:
+            await self._send_player_state(room, player)
+
+    async def _send_player_state(self, room: Game, player: Player) -> None:
+        await self._send(player.id, {
+            "type": P.S_YOUR_HAND,
+            "data": {"hand": [c.to_front() for c in player.hand]},
+        })
+
+        pending = room.pending
+        if pending is not None:
+            if pending.kind == PendingType.DEFUSE and pending.actor_id == player.id:
+                await self._send(player.id, {"type": P.S_DEFUSE_REQUIRED,
+                                             "data": {"has_defuse": player.has_defuse,
+                                                      "deadline": room.deadline}})
+            elif pending.kind == PendingType.GIVE_CARD and pending.target_id == player.id:
+                await self._send(player.id, {"type": P.S_GIFT_PROMPT,
+                                             "data": {"from_id": pending.actor_id,
+                                                      "deadline": room.deadline}})
+            elif pending.kind == PendingType.CHOOSE_TARGET and pending.actor_id == player.id:
+                await self._send(player.id, {"type": P.S_TARGET_REQUIRED,
+                                             "data": {"card_type": pending.card_type.value,
+                                                      "deadline": room.deadline}})
+        elif room.current_player_id == player.id:
+            await self._send(player.id, {"type": P.S_TURN_START,
+                                         "data": {"player_id": player.id,
+                                                  "rounds": room.remaining_rounds,
+                                                  "deadline": room.deadline}})
 
     # ------------------------------------------------------------------ #
     # 建房 / 加入
@@ -96,6 +186,9 @@ class RoomManager:
         if mtype == P.C_JOIN_ROOM:
             await self.join_room(session_id, data.get("room_id"), data.get("name", "玩家"))
             return
+        if mtype == P.C_RECONNECT:
+            await self.reconnect(session_id, data.get("player_id"), data.get("room_id"))
+            return
 
         player_id = self.player_by_session.get(session_id)
         if not player_id:
@@ -133,11 +226,14 @@ class RoomManager:
     # 事件下发与状态同步
     # ------------------------------------------------------------------ #
     async def _apply_events(self, room: Game, events: list[dict]) -> None:
+        spec = self._timeout_spec(room)
+        room.deadline = time.time() + spec[0] if spec else None
+
         for evt in events:
             await self._send_event(room, evt)
         await self._broadcast_room_state(room)
         await self._send_hands(room)
-        self._arm_timer(room)
+        self._arm_timer(room, spec)
         if any(e["type"] == P.S_GAME_OVER for e in events):
             asyncio.create_task(self._reset_after(room))
 
@@ -145,19 +241,21 @@ class RoomManager:
         await asyncio.sleep(6)
         if room.id in self.rooms and room.status == GameStatus.FINISHED:
             room.reset_to_waiting()
+            for p in list(room.players):
+                if not p.is_connected:
+                    self._remove_player(room, p.id)
+            if not room.players:
+                self.rooms.pop(room.id, None)
+                return
             await self._broadcast_room_state(room)
 
     async def _send_event(self, room: Game, evt: dict) -> None:
         mtype = evt["type"]
         data = dict(evt.get("data") or {})
 
-        # 为需要倒计时的消息注入绝对 deadline（秒级 Unix 时间戳）
-        if mtype == P.S_TURN_START:
-            data["deadline"] = time.time() + config.ACTION_TIMEOUT
-        elif mtype == P.S_DEFUSE_REQUIRED:
-            data["deadline"] = time.time() + config.DEFUSE_TIMEOUT
-        elif mtype == P.S_GIFT_PROMPT:
-            data["deadline"] = time.time() + config.DEMAND_TIMEOUT
+        # 为需要倒计时的消息注入绝对 deadline（统一取自 room.deadline）
+        if mtype in (P.S_TURN_START, P.S_DEFUSE_REQUIRED, P.S_GIFT_PROMPT):
+            data["deadline"] = room.deadline
 
         if evt["scope"] == "all":
             rids = [p.id for p in room.players if p.is_connected]
@@ -200,14 +298,13 @@ class RoomManager:
             return config.ACTION_TIMEOUT, "action"
         return None
 
-    def _arm_timer(self, room: Game) -> None:
-        spec = self._timeout_spec(room)
+    def _arm_timer(self, room: Game, spec) -> None:
         if spec is None:
             self.timers.bump(room.id)  # 使旧回调失效
             return
-        delay, action = spec
+        delay = max(0.0, room.deadline - time.time()) if room.deadline is not None else spec[0]
         gen = self.timers.bump(room.id)
-        self.timers.schedule(room.id, gen, delay, lambda: self._on_timeout(room.id, action))
+        self.timers.schedule(room.id, gen, delay, lambda: self._on_timeout(room.id, spec[1]))
 
     async def _on_timeout(self, room_id: str, action: str) -> None:
         room = self.rooms.get(room_id)

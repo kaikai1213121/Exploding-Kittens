@@ -59,6 +59,7 @@ class Game:
         self.current_player_id: Optional[str] = None
         self.pending: Optional[PendingAction] = None
         self.winner_id: Optional[str] = None
+        self.deadline: Optional[float] = None      # 当前阶段绝对截止时间（秒级 Unix 时间戳）
 
     # ------------------------------------------------------------------ #
     # 成员管理
@@ -74,6 +75,12 @@ class Game:
         for p in self.players:
             if p.id == pid:
                 return p
+        return None
+
+    def remove_player(self, pid: str) -> Optional[Player]:
+        for i, p in enumerate(self.players):
+            if p.id == pid:
+                return self.players.pop(i)
         return None
 
     def active_players(self) -> list[Player]:
@@ -545,9 +552,10 @@ class Game:
         self.winner_id = winner_id
         self.current_player_id = None
         self.pending = None
+        self.deadline = None
 
     def reset_to_waiting(self) -> None:
-        """对局结束后回到可再次加入/开局的排队态（保留座位与昵称）。"""
+        """对局结束后回到可再次加入/开局的排队态。"""
         self.status = GameStatus.WAITING
         self.draw_pile = []
         self.discard_pile = []
@@ -557,6 +565,7 @@ class Game:
         self.current_player_id = None
         self.pending = None
         self.winner_id = None
+        self.deadline = None
         for p in self.players:
             p.hand = []
             p.is_out = False
