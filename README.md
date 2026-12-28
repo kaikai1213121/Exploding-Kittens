@@ -1,6 +1,6 @@
 # 炸弹猫（Exploding Kittens 魔改版）
 
-基于浏览器 WebSocket 的多人线上桌游。核心原则：**服务端权威**——所有牌序、手牌、回合、判定都在后端完成，前端只负责渲染与交互。技术栈：FastAPI + Uvicorn + WebSocket，端口 `6666`。
+基于浏览器 WebSocket 的多人线上桌游。核心原则：**服务端权威**——所有牌序、手牌、回合、判定都在后端完成，前端只负责渲染与交互。技术栈：FastAPI + Uvicorn + WebSocket，端口 `1234`。
 
 ---
 
@@ -79,7 +79,7 @@
 浏览器 ↔ WebSocket ↔ FastAPI，纯单体应用，无数据库、无构建工具。
 
 ```
-浏览器(多端)  ── ws://host:6666/ws ──►  FastAPI
+浏览器(多端)  ── ws://host:1234/ws ──►  FastAPI
                                         ├─ RoomManager（房间/连接/广播/超时）
                                         ├─ Game（状态机，服务端权威）
                                         ├─ GameLogic（纯规则函数）
@@ -139,10 +139,10 @@
 
 ```bash
 pip install -r requirements.txt
-python3 -m uvicorn app.main:app --host 0.0.0.0 --port 6666
+python3 -m uvicorn app.main:app --host 0.0.0.0 --port 1234
 ```
 
-浏览器访问 http://localhost:6666 ，打开多个标签页即可模拟多人在线对局。
+浏览器访问 http://localhost:1234 ，打开多个标签页即可模拟多人在线对局。
 
 ### Docker 运行
 
@@ -150,7 +150,7 @@ python3 -m uvicorn app.main:app --host 0.0.0.0 --port 6666
 docker compose up --build
 ```
 
-对外暴露 `6666` 端口。
+对外暴露 `1234` 端口。
 
 ### 测试
 
