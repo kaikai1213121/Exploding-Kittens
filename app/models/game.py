@@ -349,7 +349,8 @@ class Game:
                 return []
             events = self._swap_hands(pid, target_id)
         elif ctype == CardType.DEMAND:
-            events = self._start_gift(pid, target_id)
+            # 索要进入赠牌等待，pending 由 _start_gift 接管，不能在此清空
+            return self._start_gift(pid, target_id)
         elif ctype in (CardType.DEFLECT, CardType.DEFLECT_PRO):
             events = self._apply_deflect(pid, target_id)
         else:
@@ -378,7 +379,8 @@ class Game:
         if ctype == CardType.SWAP:
             events = self._swap_hands(pid, target.id)
         elif ctype == CardType.DEMAND:
-            events = self._start_gift(pid, target.id)
+            # 同上：pending 交由 _start_gift 接管
+            return self._start_gift(pid, target.id)
         else:
             events = self._apply_deflect(pid, target.id)
 
