@@ -435,7 +435,7 @@ class Game:
                 "from_id": giver_id, "to_id": actor_id, "card": card.to_front(),
             }),
         ]
-        events.append(self._end_turn())
+        events.append(self._turn_start_evt())   # 索要不消耗回合，继续本回合
         return events
 
     def _apply_deflect(self, pid: str, target_id: str) -> list[dict]:
