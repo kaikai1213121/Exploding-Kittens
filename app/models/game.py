@@ -136,15 +136,23 @@ class Game:
                 all_cards.append(Card(type=ctype))
         random.shuffle(all_cards)
 
-        # 每位玩家发 1 张拆除
-        defuse_pool = [c for c in all_cards if c.type == CardType.DEFUSE]
+        # 每位玩家发 1 张拆除 + 4 张普通牌（不含炸弹），共 5 张
+        defuses = [c for c in all_cards if c.type == CardType.DEFUSE]
+        actions = [c for c in all_cards if c.type != CardType.DEFUSE and c.type != CardType.BOMB]
+        bombs = [c for c in all_cards if c.type == CardType.BOMB]
         for p in self.players:
-            c = defuse_pool.pop()
+            c = defuses.pop()
             c.zone = Zone.HAND
             c.owner_id = p.id
             p.hand.append(c)
+            for _ in range(4):
+                c = actions.pop()
+                c.zone = Zone.HAND
+                c.owner_id = p.id
+                p.hand.append(c)
 
-        self.draw_pile = [c for c in all_cards if c.zone == Zone.DRAW_PILE]
+        # 剩余普通牌 + 全部炸弹 + 多余拆除 洗入摸牌堆
+        self.draw_pile = actions + bombs + defuses
         random.shuffle(self.draw_pile)
         self.discard_pile = []
 
@@ -522,6 +530,8 @@ class Game:
         self.pending = None
 
         events = [_all("player_out", {"player_id": player.id, "name": player.name})]
+        if self.discard_pile:
+            events.append(_all("discard_update", {"discard_top": self.discard_pile[-1].to_front()}))
         alive = self.active_players()
         if len(alive) <= 1:
             self._finish(alive[0].id if alive else self.current_player_id)

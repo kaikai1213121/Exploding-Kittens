@@ -7,6 +7,8 @@
   --gold: #e8c45a;
   --danger: #c62828;
   --radius: 12px;
+  --hand-card-w: 104px;   /* 手牌宽度 */
+  --pile-card-w: 116px;   /* 弃牌堆/摸牌堆的牌宽度 */
 }
 
 * { box-sizing: border-box; }
@@ -28,7 +30,7 @@ input {
   font-size: 15px;
 }
 
-.screen { height: 100vh; display: flex; }
+.screen { height: 100vh; height: 100dvh; display: flex; }
 .conn-badge {
   position: fixed; top: 10px; right: 12px; z-index: 99;
   font-size: 12px; color: #fff; background: rgba(0,0,0,.25);
@@ -117,10 +119,10 @@ input {
 .pile { text-align: center; }
 .pile-label { color: #dff2e8; font-size: 12px; margin-bottom: 8px; }
 
-.discard-slot { width: 120px; height: 168px; display: grid; place-items: center; }
+.discard-slot { width: var(--pile-card-w); height: calc(var(--pile-card-w) * 7 / 5); display: grid; place-items: center; }
 .discard-slot .card { margin: auto; }
 
-.draw-slot { width: 120px; height: 168px; }
+.draw-slot { width: var(--pile-card-w); height: calc(var(--pile-card-w) * 7 / 5); }
 
 .notice {
   text-align: center; color: #ffe9a8; font-weight: 600;
@@ -133,7 +135,7 @@ input {
 
 /* ===== 卡牌 ===== */
 .card {
-  width: 104px;
+  width: var(--hand-card-w);
   aspect-ratio: 5 / 7;
   border-radius: 12px;
   position: relative;
@@ -212,7 +214,7 @@ input {
 }
 
 /* 牌堆背面（放在弃牌堆旁）可稍小 */
-.piles .card { width: 116px; }
+.piles .card { width: var(--pile-card-w); }
 
 /* ===== 弹层 ===== */
 .modal {
@@ -224,7 +226,9 @@ input {
   width: min(420px, 92vw);
   background: #fffdf7; border-radius: 16px; padding: 22px;
   text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.4);
-  max-height: 86vh; overflow-y: auto;
+  max-height: 86vh;
+  max-height: 86dvh;
+  overflow-y: auto;
 }
 .modal-box h2 { margin: 0 0 10px; }
 
@@ -261,3 +265,45 @@ input {
   transition: opacity .25s; z-index: 99; max-width: 80vw;
 }
 .toast.show { opacity: 1; }
+
+/* ===== 响应式：按屏幕比例自动切换横竖屏布局 ===== */
+@media (orientation: portrait) {
+  :root {
+    --hand-card-w: clamp(54px, 18vw, 84px);
+    --pile-card-w: clamp(62px, 20vw, 92px);
+  }
+
+  .table { flex-direction: column; gap: 10px; padding: 10px 12px 12px; }
+
+  .players-panel {
+    width: 100%; height: auto;
+    overflow-x: auto; overflow-y: hidden;
+    display: flex; gap: 8px; padding: 8px;
+  }
+  .player-chip { flex: 0 0 auto; min-width: 92px; margin-bottom: 0; }
+
+  .topbar { flex-wrap: wrap; gap: 6px; }
+  .turn-text { font-size: 13px; }
+  .timer { font-size: 18px; min-width: 40px; margin-left: 4px; }
+
+  .piles { gap: 18px; }
+  .hand-area { margin-top: 0; gap: 8px; }
+}
+
+@media (orientation: landscape) and (max-height: 600px) {
+  :root {
+    --hand-card-w: clamp(46px, 9vh, 66px);
+    --pile-card-w: clamp(52px, 10vh, 74px);
+  }
+
+  .topbar { padding: 6px 10px; }
+  .turn-text { font-size: 13px; }
+  .timer { font-size: 18px; min-width: 40px; margin-left: 4px; }
+
+  .table { flex-direction: row; gap: 8px; padding: 6px 10px 8px; }
+  .players-panel { width: 128px; padding: 8px; }
+
+  .piles { gap: 12px; }
+  .hand-area { gap: 6px; margin-top: auto; }
+  .hand { gap: 6px; }
+}

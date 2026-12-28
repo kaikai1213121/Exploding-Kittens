@@ -111,6 +111,35 @@ function toast(msg, ms = 2400) {
   t._h = setTimeout(() => t.classList.remove("show"), ms);
 }
 
+async function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) {
+      // 继续走降级方案
+    }
+  }
+  // 降级：非安全上下文（HTTP/局域网 IP）下的 execCommand 复制
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  ta.style.top = "0";
+  ta.setAttribute("readonly", "");
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, ta.value.length);
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch (e) {
+    ok = false;
+  }
+  document.body.removeChild(ta);
+  return ok;
+}
+
 function closeModal(id) { $(id).style.display = "none"; }
 function openModal(id) { $(id).style.display = "flex"; }
 
@@ -140,12 +169,12 @@ function cardBack(extra = "") {
 
 /* ================= 音效 ================= */
 const SOUND_FILES = {
-  bg: "/static/background-music.m4a",
-  fuse: "/static/burning-fuse-voice.mp3",
-  bomb: "/static/bomb-voice.mp3",
-  shuffle: "/static/cards-shuffle-voice.mp3",
-  demand: "/static/ding-voice.mp3",
-  deflect: "/static/pan-hitting-voice.mp3",
+  bg: "/music/background-music.m4a",
+  fuse: "/music/burning-fuse-voice.mp3",
+  bomb: "/music/bomb-voice.mp3",
+  shuffle: "/music/cards-shuffle-voice.mp3",
+  demand: "/music/ding-voice.mp3",
+  deflect: "/music/pan-hitting-voice.mp3",
 };
 const _audios = {};
 function audio(name) {
@@ -158,6 +187,27 @@ function audio(name) {
 }
 function playSound(name) { audio(name).currentTime = 0; audio(name).play().catch(() => {}); }
 function stopSound(name) { const a = _audios[name]; if (a) { a.pause(); a.currentTime = 0; } }
+
+/* 首次用户手势时预热所有 Audio，规避浏览器自动播放限制 */
+let _audioReady = false;
+function unlockAudio() {
+  if (_audioReady) return;
+  _audioReady = true;
+  Object.keys(SOUND_FILES).forEach((name) => {
+    const a = audio(name);
+    a.muted = true;
+    a.play()
+      .then(() => { a.pause(); a.currentTime = 0; })
+      .catch(() => {})
+      .finally(() => { a.muted = false; });
+  });
+  document.removeEventListener("pointerdown", unlockAudio);
+  document.removeEventListener("touchstart", unlockAudio);
+  document.removeEventListener("keydown", unlockAudio);
+}
+document.addEventListener("pointerdown", unlockAudio);
+document.addEventListener("touchstart", unlockAudio);
+document.addEventListener("keydown", unlockAudio);
 
 /* ================= WebSocket ================= */
 function connect() {
@@ -440,8 +490,10 @@ function bindEvents() {
   };
   $("btn-start").onclick = () => send("start_game", {});
   $("btn-draw").onclick = () => send("draw", {});
-  $("btn-copy").onclick = () => {
-    navigator.clipboard?.writeText(state.roomId).then(() => toast("已复制房间号"));
+  $("btn-copy").onclick = async () => {
+    if (!state.roomId) { toast("房间号尚未生成"); return; }
+    const ok = await copyText(state.roomId);
+    toast(ok ? "已复制房间号" : "复制失败，请手动复制");
   };
 
   document.querySelectorAll(".pos-btn").forEach((b) => {
