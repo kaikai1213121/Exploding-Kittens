@@ -182,6 +182,7 @@ input {
 /* 可交互（我的手牌中、我的回合） */
 .card.playable { cursor: pointer; }
 .card.playable:hover { transform: translateY(-8px); box-shadow: 0 12px 22px rgba(0,0,0,.3); }
+.card.selected { transform: translateY(-10px); box-shadow: 0 0 0 2px var(--gold), 0 12px 22px rgba(0,0,0,.3); }
 .card.disabled { opacity: .62; cursor: not-allowed; }
 
 /* 背面：使用卡牌背面图片 */
