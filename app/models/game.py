@@ -181,19 +181,7 @@ class Game:
             return [self._end_turn()]
 
         card = self.draw_pile.pop()
-        card.zone = Zone.HAND
-        card.owner_id = pid
-        self.get_player(pid).hand.append(card)
-
-        if card.type == CardType.BOMB:
-            events = [
-                _all("bomb_drawn", {}),
-                _priv(pid, "bomb_alert", {"card": card.to_front()}),
-            ]
-            return events + self._enter_defuse(pid, card)
-        events = [_priv(pid, "draw_result", {"card": card.to_front()})]
-        events.append(self._end_turn())
-        return events
+        return self._resolve_draw(pid, card)
 
     def _take_top(self) -> Card:
         card = self.draw_pile.pop(0)
@@ -312,7 +300,7 @@ class Game:
         if ctype == CardType.PREDICT:
             pos = nearest_bomb_position(self.draw_pile)
             events.append(_priv(pid, "predict_result", {"position": pos}))
-            events.append(self._end_turn())
+            events.append(self._turn_start_evt())   # 继续本回合
             return events
         if ctype == CardType.SHUFFLE:
             random.shuffle(self.draw_pile)
@@ -322,7 +310,7 @@ class Game:
         if ctype == CardType.PEEK:
             top = [c.to_front() for c in self.draw_pile[:3]]
             events.append(_priv(pid, "peek_result", {"cards": top}))
-            events.append(self._end_turn())
+            events.append(self._turn_start_evt())   # 继续本回合
             return events
 
         # 未知类型按普通出牌收尾
