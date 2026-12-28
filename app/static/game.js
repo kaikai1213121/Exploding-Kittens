@@ -7,86 +7,78 @@ const ICON = (body) =>
 
 const CARDS = {
   bomb: {
-    name: "炸弹", desc: "抽到即爆，需拆除自救",
+    name: "炸弹",
     accent: "#c62828",
     icon: ICON(`<circle cx="24" cy="28" r="14"/>
       <path d="M30 15c2.5-3 7-4.5 10-4.5"/>
       <path d="M40 5l-2.6 4.4 4.6-1-1-4.4z" fill="currentColor" stroke="none"/>`),
   },
   defuse: {
-    name: "拆除", desc: "剪断引线，放回炸弹",
+    name: "拆除",
     accent: "#2e7d32",
     icon: ICON(`<circle cx="14" cy="38" r="5"/>
       <circle cx="32" cy="38" r="5"/>
       <path d="M18 33L32 15M30 33L16 15"/>`),
   },
   reverse: {
-    name: "转向", desc: "颠倒行动方向",
+    name: "转向",
     accent: "#f9a825",
     icon: ICON(`<path d="M18 7a17 17 0 1 1-8 27"/>
       <path d="M6 34l6-7 7 7"/>`),
   },
   swap: {
-    name: "交换", desc: "与一人互换全部手牌",
+    name: "交换",
     accent: "#5e35b1",
     icon: ICON(`<path d="M7 19h23"/><path d="M30 13l6 6-6 6"/>
       <path d="M41 29H18"/><path d="M18 23l-6 6 6 6"/>`),
   },
   demand: {
-    name: "索要", desc: "指定一人赠你一张牌",
+    name: "索要",
     accent: "#00838f",
     icon: ICON(`<path d="M15 37V25a3 3 0 0 1 6 0v-3a3 3 0 0 1 6 0v-2a3 3 0 0 1 6 0v-2a3 3 0 0 1 6 0v4c0 8-5 14-12 14h-3a8 8 0 0 1-8-8z"/>`),
   },
   deflect: {
-    name: "甩锅", desc: "跳过本轮，指定他人行动一轮",
+    name: "甩锅",
     accent: "#ef6c00",
     icon: ICON(`<path d="M7 36h18V24"/><path d="M25 24l6-6 6 6"/>`),
   },
   deflect_pro: {
-    name: "甩锅Pro", desc: "跳过本轮，指定他人行动两轮",
+    name: "甩锅Pro",
     accent: "#d84315",
     icon: ICON(`<path d="M7 40h18v-12"/><path d="M25 28l6-6 6 6"/>
       <path d="M13 40h12v-6"/><path d="M25 34l4-4 4 4"/>`),
   },
   draw_bottom: {
-    name: "抽底", desc: "抽取牌堆最底一张",
+    name: "抽底",
     accent: "#3949ab",
     icon: ICON(`<rect x="12" y="28" width="24" height="13" rx="3"/>
       <path d="M24 6v14"/><path d="M18 16l6 6 6-6"/>`),
   },
   predict: {
-    name: "预言", desc: "查看最近炸弹的位置",
+    name: "预言",
     accent: "#6a1b9a",
     icon: ICON(`<circle cx="24" cy="26" r="12"/>
       <path d="M17 40h14"/><path d="M20 26h2v2M26 26h2v2"/>`),
   },
   shuffle: {
-    name: "洗牌", desc: "打乱牌堆顺序",
+    name: "洗牌",
     accent: "#00897b",
     icon: ICON(`<path d="M8 20h32M8 28h32"/>
       <path d="M8 20l6-6 6 6M32 22l6 6 6-6"/>`),
   },
   peek: {
-    name: "透视", desc: "查看牌堆前三张",
+    name: "透视",
     accent: "#0277bd",
     icon: ICON(`<path d="M4 24s7-10 20-10 20 10 20 10-7 10-20 10S4 24 4 24z"/>
       <circle cx="24" cy="24" r="4"/>`),
   },
   skip: {
-    name: "跳过", desc: "跳过本轮，下一位行动",
+    name: "跳过",
     accent: "#546e7a",
     icon: ICON(`<path d="M14 13l17 11-17 11z" fill="currentColor" stroke="none"/>
       <path d="M36 14v20"/>`),
   },
 };
-
-const CAT_EMBLEM = `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2"
-  stroke-linecap="round" stroke-linejoin="round">
-  <path d="M14 20l5-9 5 9 5-9 5 9"/>
-  <path d="M9 34c0-10 6-15 15-15s15 5 15 15c0 7-4 11-6 13-2-2-4-4-9-4s-7 2-9 4c-2-2-6-6-6-13z"/>
-  <circle cx="20" cy="31" r="1.6" fill="currentColor" stroke="none"/>
-  <circle cx="28" cy="31" r="1.6" fill="currentColor" stroke="none"/>
-</svg>`;
 
 /* ================= 全局状态 ================= */
 const state = {
@@ -148,14 +140,13 @@ function cardName(type) { return (CARDS[type] && CARDS[type].name) || type; }
 
 /* ================= 卡牌 DOM ================= */
 function cardFace(type) {
-  const def = CARDS[type] || { name: type, desc: "", accent: "#555", icon: "" };
+  const def = CARDS[type] || { name: type, accent: "#555", icon: "" };
   const el = document.createElement("div");
   el.className = "card card-front";
   el.style.setProperty("--accent", def.accent);
   el.innerHTML =
     `<div class="card-head"><span class="head-bar"></span><span class="head-name">${def.name}</span></div>` +
     `<div class="card-icon">${def.icon}</div>` +
-    `<div class="card-desc">${def.desc}</div>` +
     `<span class="corner">${def.name}</span>`;
   return el;
 }
@@ -163,8 +154,6 @@ function cardFace(type) {
 function cardBack(extra = "") {
   const el = document.createElement("div");
   el.className = "card card-back " + extra;
-  el.innerHTML = `<svg class="back-emblem" viewBox="0 0 48 48">${CAT_EMBLEM}</svg>` +
-    `<span class="back-title">炸弹猫</span>`;
   return el;
 }
 
