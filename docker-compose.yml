@@ -1,0 +1,7 @@
+services:
+  exploding-kittens:
+    build: .
+    container_name: exploding-kittens
+    ports:
+      - "6666:6666"
+    restart: unless-stopped

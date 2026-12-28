@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>炸弹猫 · Exploding Kittens</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <!-- 顶部连接状态 -->
+  <div id="conn-badge" class="conn-badge">连接中…</div>
+
+  <!-- 大厅 -->
+  <section id="lobby-screen" class="screen">
+    <div class="lobby-panel">
+      <h1 class="title">💣 炸弹猫</h1>
+      <p class="subtitle">Exploding Kittens · 魔改版</p>
+
+      <div id="lobby-entry" class="entry-card">
+        <div class="row">
+          <input id="name-input" type="text" maxlength="12" placeholder="输入昵称" />
+          <button id="btn-create" class="btn primary">创建房间</button>
+        </div>
+        <div class="row">
+          <input id="code-input" type="text" maxlength="6" placeholder="房间号" style="text-transform:uppercase" />
+          <button id="btn-join" class="btn">加入房间</button>
+        </div>
+      </div>
+
+      <div id="room-info" class="room-info" style="display:none">
+        <div class="room-code">
+          房间号 <strong id="room-code-label">------</strong>
+          <button id="btn-copy" class="btn tiny">复制</button>
+        </div>
+        <ul id="lobby-members" class="members"></ul>
+        <button id="btn-start" class="btn primary block" style="display:none">开始游戏</button>
+        <p id="lobby-hint" class="hint">等待其他玩家加入（至少 2 人，任意玩家可开局）…</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 对局 -->
+  <section id="game-screen" class="screen" style="display:none">
+    <header class="topbar">
+      <div class="tb-left">
+        <span class="room-chip">房间 <b id="gb-room">------</b></span>
+        <span class="direction" id="gb-direction" title="行动方向">方向 →</span>
+      </div>
+      <div class="tb-center">
+        <span id="gb-turn" class="turn-text">等待开局</span>
+        <span id="gb-timer" class="timer">--</span>
+      </div>
+      <div class="tb-right">
+        <span id="gb-rounds" class="rounds"></span>
+      </div>
+    </header>
+
+    <div class="table">
+      <aside class="players-panel" id="players-panel"></aside>
+
+      <main class="center-area">
+        <div class="piles">
+          <div class="pile">
+            <div class="pile-label">弃牌堆顶</div>
+            <div id="discard-slot" class="discard-slot"></div>
+          </div>
+          <div class="pile">
+            <div class="pile-label">牌堆 · <span id="draw-count">0</span> 张</div>
+            <div id="draw-slot" class="draw-slot card card-back"></div>
+          </div>
+        </div>
+
+        <div id="notice" class="notice" style="display:none"></div>
+
+        <div class="hand-area">
+          <div class="pile-label">我的手牌</div>
+          <div id="hand" class="hand"></div>
+          <button id="btn-draw" class="btn primary draw-btn" style="display:none">抽牌</button>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- 目标选择 -->
+  <div id="modal-target" class="modal" style="display:none">
+    <div class="modal-box">
+      <h2 id="target-title">选择目标</h2>
+      <div id="target-list" class="target-list"></div>
+      <button class="btn ghost" onclick="closeModal('modal-target')">取消</button>
+    </div>
+  </div>
+
+  <!-- 拆除：选择炸弹放回位置 -->
+  <div id="modal-defuse" class="modal" style="display:none">
+    <div class="modal-box">
+      <h2>拆除炸弹</h2>
+      <p class="hint">选择炸弹放回牌堆的位置</p>
+      <div class="position-list">
+        <button class="pos-btn" data-pos="top">第 1 张（顶部）</button>
+        <button class="pos-btn" data-pos="2nd">第 2 张</button>
+        <button class="pos-btn" data-pos="3rd">第 3 张</button>
+        <button class="pos-btn" data-pos="bottom">最底部</button>
+        <button class="pos-btn" data-pos="random">随机</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 索要：赠牌 -->
+  <div id="modal-gift" class="modal" style="display:none">
+    <div class="modal-box">
+      <h2>选择一张牌赠送</h2>
+      <div id="gift-list" class="target-list"></div>
+    </div>
+  </div>
+
+  <!-- 结果提示 -->
+  <div id="modal-result" class="modal" style="display:none">
+    <div class="modal-box">
+      <h2 id="result-title">结果</h2>
+      <div id="result-body" class="result-body"></div>
+      <button class="btn primary" onclick="closeModal('modal-result')">知道了</button>
+    </div>
+  </div>
+
+  <!-- 游戏结束 -->
+  <div id="modal-over" class="modal" style="display:none">
+    <div class="modal-box">
+      <h2>游戏结束</h2>
+      <div id="winner-text" class="winner-text"></div>
+      <button class="btn primary" onclick="location.reload()">返回大厅</button>
+    </div>
+  </div>
+
+  <!-- 轻提示 -->
+  <div id="toast" class="toast"></div>
+
+  <script src="/static/game.js"></script>
+</body>
+</html>
