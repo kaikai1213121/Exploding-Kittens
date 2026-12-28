@@ -251,11 +251,15 @@ input {
 
 .winner-text { font-size: 20px; font-weight: 700; margin: 12px 0 18px; }
 
-/* 索要赠送的卡牌选择 */
-.gift-card { display: flex; justify-content: center; margin-bottom: 8px; }
-#gift-list .mini { display: flex; align-items: center; gap: 10px; }
-#gift-list .mini .card { width: 62px; pointer-events: none; }
-#gift-list button { flex: 1; text-align: left; }
+/* 索要赠送的卡牌选择：网格排列 */
+.gift-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.gift-grid .card { width: 100%; cursor: pointer; }
+.gift-grid .card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,.3); }
 
 /* ===== Toast ===== */
 .toast {

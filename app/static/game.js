@@ -480,16 +480,13 @@ function openTargetModal(type) {
 }
 
 function openGiftModal(d) {
-  const box = $("modal-gift").querySelector(".modal-box");
   const list = $("gift-list");
   list.innerHTML = "";
   state.hand.forEach((c) => {
-    const b = document.createElement("button");
-    b.innerHTML = `<span class="mini"><span>${cardName(c.type)}</span></span>`;
-    const face = cardFace(c.type); face.style.width = "58px";
-    b.prepend(face);
-    b.onclick = () => { send("give_card", { card_id: c.id }); closeModal("modal-gift"); };
-    list.appendChild(b);
+    const face = cardFace(c.type);
+    face.classList.add("gift-option");
+    face.onclick = () => { send("give_card", { card_id: c.id }); closeModal("modal-gift"); };
+    list.appendChild(face);
   });
   openModal("modal-gift");
 }
