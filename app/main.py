@@ -10,6 +10,7 @@ from app.ws.handlers import WSHandler
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
+MUSIC_DIR = BASE_DIR.parent / "music"
 
 app = FastAPI(title="炸弹猫（Exploding Kittens 魔改版）")
 
@@ -28,3 +29,4 @@ async def index() -> FileResponse:
 
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.mount("/music", StaticFiles(directory=MUSIC_DIR), name="music")

@@ -20,9 +20,9 @@ class TestGameLogic(unittest.TestCase):
     def test_deck_init_counts(self):
         g = self._started(2)
         self.assertEqual(g.status, GameStatus.PLAYING)
-        self.assertEqual(len(g.draw_pile), 54 - 2)
-        self.assertEqual([len(p.hand) for p in g.players], [1, 1])
-        self.assertTrue(all(p.hand[0].type is CardType.DEFUSE for p in g.players))
+        self.assertEqual(len(g.draw_pile), 54 - 5 * 2)
+        self.assertTrue(all(len(p.hand) == 5 for p in g.players))
+        self.assertTrue(all(sum(1 for c in p.hand if c.type is CardType.DEFUSE) == 1 for p in g.players))
         self.assertEqual(bomb_count(g), 5)
 
     def test_reverse_flips_direction(self):
@@ -79,7 +79,7 @@ class TestGameLogic(unittest.TestCase):
         self.assertEqual(g.pending.kind, PendingType.DEFUSE)
         evs2 = g.defuse_place(x.id, "bottom")
         self.assertEqual(bomb_count(g), 5)
-        self.assertEqual(len(x.hand), 0)  # 用掉唯一拆除
+        self.assertEqual(len(x.hand), 4)  # 用掉一张拆除，剩 4 张普通牌
 
 
 if __name__ == "__main__":
