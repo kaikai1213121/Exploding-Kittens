@@ -305,7 +305,7 @@ class Game:
         if ctype == CardType.SHUFFLE:
             random.shuffle(self.draw_pile)
             events.append(_all("deck_shuffled", {}))
-            events.append(self._end_turn())
+            events.append(self._turn_start_evt())   # 继续本回合
             return events
         if ctype == CardType.PEEK:
             top = [c.to_front() for c in self.draw_pile[:3]]
