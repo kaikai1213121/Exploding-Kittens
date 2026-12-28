@@ -1,6 +1,7 @@
 """WebSocket 消息类型常量与统一消息构造。"""
 
 # ---- 客户端 → 服务端 ----
+C_RECONNECT = "reconnect"
 C_CREATE_ROOM = "create_room"
 C_JOIN_ROOM = "join_room"
 C_START_GAME = "start_game"
@@ -28,6 +29,7 @@ S_PREDICT_RESULT = "predict_result"
 S_DECK_SHUFFLED = "deck_shuffled"
 S_GIFT_PROMPT = "gift_prompt"
 S_GIFT_RESULT = "gift_result"
+S_TARGET_REQUIRED = "target_required"
 S_GAME_OVER = "game_over"
 S_ERROR = "error"
 

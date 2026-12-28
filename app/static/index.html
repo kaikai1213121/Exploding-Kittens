@@ -22,7 +22,7 @@
           <button id="btn-create" class="btn primary">创建房间</button>
         </div>
         <div class="row">
-          <input id="code-input" type="text" maxlength="6" placeholder="房间号" style="text-transform:uppercase" />
+          <input id="code-input" type="text" maxlength="6" placeholder="房间号" inputmode="numeric" />
           <button id="btn-join" class="btn">加入房间</button>
         </div>
       </div>
@@ -128,6 +128,16 @@
       <h2>游戏结束</h2>
       <div id="winner-text" class="winner-text"></div>
       <button class="btn primary" onclick="location.reload()">返回大厅</button>
+    </div>
+  </div>
+
+  <!-- 大厅：有玩家掉线提示 -->
+  <div id="modal-offline" class="modal" style="display:none">
+    <div class="modal-box">
+      <h2>有玩家掉线</h2>
+      <p class="hint">掉线玩家：<span id="offline-names"></span></p>
+      <button class="btn primary offline-act" data-act="start">继续开始游戏</button>
+      <button class="btn ghost offline-act" data-act="wait">等待该玩家</button>
     </div>
   </div>
 

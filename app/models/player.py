@@ -2,7 +2,7 @@
 import uuid
 from pydantic import BaseModel, Field
 
-from .cards import Card
+from .cards import Card, CardType
 
 
 class Player(BaseModel):
@@ -15,6 +15,10 @@ class Player(BaseModel):
     @property
     def hand_count(self) -> int:
         return len(self.hand)
+
+    @property
+    def has_defuse(self) -> bool:
+        return any(c.type == CardType.DEFUSE for c in self.hand)
 
     def to_public(self) -> dict:
         """对外公开信息（不含手牌内容）。"""

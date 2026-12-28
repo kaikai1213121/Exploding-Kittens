@@ -82,5 +82,23 @@ class TestGameLogic(unittest.TestCase):
         self.assertEqual(len(x.hand), 4)  # 用掉一张拆除，剩 4 张普通牌
 
 
+    def test_remove_player(self):
+        g = Game("r")
+        a = g.add_player("A")
+        b = g.add_player("B")
+        removed = g.remove_player(a.id)
+        self.assertEqual(removed.id, a.id)
+        self.assertEqual([p.id for p in g.players], [b.id])
+
+    def test_reset_to_waiting_does_not_remove_offline_players(self):
+        g = self._started(2)
+        g.status = GameStatus.FINISHED
+        g.players[0].is_connected = False
+        g.reset_to_waiting()
+        self.assertEqual(g.status, GameStatus.WAITING)
+        self.assertEqual(len(g.players), 2)   # 清理职责已上移至 RoomManager
+        self.assertIsNone(g.deadline)
+
+
 if __name__ == "__main__":
     unittest.main()

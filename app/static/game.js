@@ -96,6 +96,7 @@ const state = {
   drawPileCount: 0, canStart: false, winnerId: null,
 };
 let ws = null;
+let wsBound = false;      // 当前 WS 连接是否已绑定玩家
 let deadline = null;      // 秒级绝对时间戳
 let pendingTargetCard = null; // 本地：待选目标的卡牌类型
 let timerTick = null;
@@ -211,9 +212,17 @@ document.addEventListener("keydown", unlockAudio);
 
 /* ================= WebSocket ================= */
 function connect() {
+  wsBound = false;                       // 新连接尚未绑定玩家
   const proto = location.protocol === "https:" ? "wss://" : "ws://";
   ws = new WebSocket(proto + location.host + "/ws");
-  ws.onopen = () => setConn(true);
+  ws.onopen = () => {
+    setConn(true);
+    if (!wsBound) {
+      const pid = localStorage.getItem("ek_player_id");
+      const rid = localStorage.getItem("ek_room_id");
+      if (pid && rid) send("reconnect", { player_id: pid, room_id: rid });
+    }
+  };
   ws.onclose = () => setConn(false);
   ws.onmessage = (e) => {
     try { onMessage(JSON.parse(e.data)); } catch (err) { console.error(err); }
@@ -234,7 +243,11 @@ function onMessage(msg) {
   const d = msg.data || {};
   switch (msg.type) {
     case "joined":
-      state.me = d.player_id; state.roomId = d.room_id; break;
+      wsBound = true;
+      state.me = d.player_id; state.roomId = d.room_id;
+      localStorage.setItem("ek_player_id", d.player_id);
+      localStorage.setItem("ek_room_id", d.room_id);
+      break;
     case "room_state": applyRoomState(d); break;
     case "your_hand": state.hand = d.hand || []; renderHand(); break;
     case "turn_start": onTurnStart(d); break;
@@ -243,6 +256,11 @@ function onMessage(msg) {
     case "bomb_alert": playSound("fuse"); break;
     case "bomb_drawn": playSound("fuse"); break;
     case "defuse_required": openModal("modal-defuse"); break;
+    case "target_required":
+      deadline = d.deadline || null;
+      pendingTargetCard = d.card_type;
+      openTargetModal(d.card_type);
+      break;
     case "player_out":
       stopSound("fuse"); playSound("bomb");
       toast(`${d.name} 出局！`); break;
@@ -254,7 +272,16 @@ function onMessage(msg) {
     case "gift_prompt": openGiftModal(d); break;
     case "gift_result": onGiftResult(d); break;
     case "game_over": onGameOver(d); break;
-    case "error": toast(d.message || "错误", 3200); break;
+    case "error":
+      toast(d.message || "错误", 3200);
+      if ((d.message || "").includes("重连失败")) {
+        localStorage.removeItem("ek_player_id");
+        localStorage.removeItem("ek_room_id");
+        wsBound = false;
+        state.me = null; state.roomId = null;
+        renderLobby();
+      }
+      break;
   }
 }
 
@@ -337,7 +364,7 @@ function renderLobby() {
     list.innerHTML = "";
     (state.players || []).forEach((p) => {
       const li = document.createElement("li");
-      li.innerHTML = `<span>${esc(p.name)}</span><span class="hint">${p.hand_count} 手牌</span>`;
+      li.innerHTML = `<span>${esc(p.name)}</span><span class="hint">${p.hand_count} 手牌${p.is_connected ? "" : " · 离线"}</span>`;
       list.appendChild(li);
     });
     $("btn-start").style.display = state.canStart ? "block" : "none";
@@ -485,10 +512,18 @@ function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 function bindEvents() {
   $("btn-create").onclick = () => { const n = name(); if (n) send("create_room", { name: n }); };
   $("btn-join").onclick = () => {
-    const n = name(); const code = $("code-input").value.trim().toUpperCase();
+    const n = name(); const code = $("code-input").value.trim();
     if (n && code) send("join_room", { room_id: code, name: n });
   };
-  $("btn-start").onclick = () => send("start_game", {});
+  $("btn-start").onclick = () => {
+    const offline = (state.players || []).filter((p) => !p.is_connected);
+    if (offline.length) {
+      $("offline-names").textContent = offline.map((p) => p.name).join("、");
+      openModal("modal-offline");
+      return;
+    }
+    send("start_game", {});
+  };
   $("btn-draw").onclick = () => send("draw", {});
   $("btn-copy").onclick = async () => {
     if (!state.roomId) { toast("房间号尚未生成"); return; }
@@ -498,6 +533,13 @@ function bindEvents() {
 
   document.querySelectorAll(".pos-btn").forEach((b) => {
     b.onclick = () => { send("defuse_place", { position: b.dataset.pos }); closeModal("modal-defuse"); };
+  });
+
+  document.querySelectorAll(".offline-act").forEach((b) => {
+    b.onclick = () => {
+      if (b.dataset.act === "start") send("start_game", {});
+      closeModal("modal-offline");
+    };
   });
 }
 function name() {
