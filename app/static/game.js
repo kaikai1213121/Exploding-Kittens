@@ -91,6 +91,7 @@ let ws = null;
 let wsBound = false;      // 当前 WS 连接是否已绑定玩家
 let deadline = null;      // 秒级绝对时间戳
 let pendingTargetCard = null; // 本地：待选目标的卡牌类型
+let selectedCardId = null;    // 本地：当前选中的待出牌卡牌 id
 let timerTick = null;
 
 /* ================= 工具 ================= */
@@ -308,6 +309,7 @@ function onTurnStart(d) {
   state.remainingRounds = d.rounds || 0;
   deadline = d.deadline || null;
   pendingTargetCard = null;
+  selectedCardId = null;
   closeModal("modal-target");
   renderTurn(); renderPlayers(); renderHand();
 }
@@ -328,6 +330,7 @@ function onGiftResult(d) {
 function onGameOver(d) {
   stopSound("fuse");
   state.status = "finished"; state.winnerId = d.winner_id;
+  selectedCardId = null;
   openModal("modal-over");
   const name = nameOf(d.winner_id);
   $("winner-text").textContent = (d.winner_id === state.me ? "你赢了！🎉" : `${name} 获胜`);
@@ -403,7 +406,13 @@ function renderTurn() {
   else turnEl.textContent = `等待 ${nameOf(state.currentPlayerId)}`;
 
   $("gb-rounds").textContent = state.remainingRounds > 1 ? `连续 ${state.remainingRounds} 回合` : "";
-  $("btn-draw").style.display = isMyTurn ? "inline-block" : "none";
+  const btnDraw = $("btn-draw");
+  if (isMyTurn) {
+    btnDraw.style.display = "inline-block";
+    btnDraw.textContent = selectedCardId ? "出牌" : "抽牌";
+  } else {
+    btnDraw.style.display = "none";
+  }
 }
 
 function renderHand() {
@@ -414,7 +423,8 @@ function renderHand() {
     const el = cardFace(c.type);
     if (isMyTurn) {
       el.classList.add("playable");
-      el.onclick = () => onPlayCard(c);
+      el.onclick = () => selectCard(c);
+      if (c.id === selectedCardId) el.classList.add("selected");
     } else {
       el.classList.add("disabled");
     }
@@ -440,6 +450,13 @@ function showTextResult(title, text) {
 }
 
 /* ================= 交互 ================= */
+function selectCard(card) {
+  if (card.type === "defuse") return;
+  selectedCardId = (selectedCardId === card.id) ? null : card.id;
+  renderHand();
+  renderTurn();
+}
+
 function onPlayCard(card) {
   const t = card.type;
   if (t === "defuse") return; // 拆除仅拆弹时可用
@@ -510,7 +527,11 @@ function bindEvents() {
     }
     send("start_game", {});
   };
-  $("btn-draw").onclick = () => send("draw", {});
+  $("btn-draw").onclick = () => {
+    const card = state.hand.find((c) => c.id === selectedCardId);
+    if (card) { selectedCardId = null; onPlayCard(card); }
+    else send("draw", {});
+  };
   $("btn-copy").onclick = async () => {
     if (!state.roomId) { toast("房间号尚未生成"); return; }
     const ok = await copyText(state.roomId);
